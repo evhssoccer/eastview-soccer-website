@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import VolunteerSignup from "../components/VolunteerSignup.astro";
 import { getBoard, getSettings, getSponsors } from "../lib/data";
 
 const [board, settings, sponsors] = await Promise.all([getBoard(), getSettings(), getSponsors()]);
@@ -26,6 +27,8 @@ const volunteer = [
       <img src="/images/logo-ball.png" alt="" width="140" height="140">
       <p>The East View High School Soccer Booster Club was established in 2011. It is a fully volunteer organization whose purpose is to enthusiastically support East View Soccer, both morally and financially. <strong>Go Patriots!</strong></p>
     </div>
+
+    <VolunteerSignup class="about-vol" />
 
     <section id="volunteer" class="vol">
       <h2 class="section-title">We Need You</h2>
@@ -70,6 +73,7 @@ const volunteer = [
   .intro { display: flex; gap: 28px; align-items: center; font-size: 1.15rem; max-width: 52rem; }
   .intro img { flex: none; }
   .vol, .board, .sponsors { margin-top: 40px; }
+  :global(.about-vol) { margin-top: 32px !important; }
   .vgrid, .bgrid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
   .vgrid li { padding: 16px; display: flex; flex-direction: column; gap: 4px; border-left: 5px solid var(--red); }
   .vgrid b { color: var(--navy); }

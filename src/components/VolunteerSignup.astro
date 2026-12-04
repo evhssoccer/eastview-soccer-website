@@ -1,0 +1,31 @@
+---
+/** Concessions volunteer banner (logo, a short pitch, and the SignUpGenius button).
+ *  Used on the Home, Events, and About pages. */
+interface Props { class?: string }
+const { class: extra } = Astro.props;
+const SIGNUP = "https://www.signupgenius.com/go/10C054FA4AE2AA1F4C25-68041083-concessions";
+---
+<section class:list={["volunteer-signup card", extra]} aria-label="Volunteer with the Booster Club">
+  <img src="/images/volunteers-logo.png" width="325" height="108" alt="East View Patriots Soccer Volunteers">
+  <div class="vs-text">
+    <p>Concessions and game-day help are run entirely by parent volunteers, and every dollar raised goes straight back to our athletes: equipment, team meals, Senior Night, and the end-of-year banquet.</p>
+    <p><strong>Even one hour makes a difference.</strong> If you can give a little time this season, it would help us out a lot.</p>
+  </div>
+  <a class="btn btn-red no-print" href={SIGNUP} target="_blank" rel="noopener">Volunteer Now</a>
+</section>
+
+<style>
+  .volunteer-signup {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px;
+    padding: 24px 28px; margin: 0 0 32px; border-top: 6px solid var(--red);
+  }
+  img { width: 260px; }
+  p { margin: 0 0 6px; color: var(--ink); }
+  p:last-child { margin: 0; }
+  strong { color: var(--navy); }
+  @media (max-width: 760px) {
+    .volunteer-signup { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 16px; padding: 20px; }
+    img { width: 240px; }
+    .btn { justify-self: stretch; }
+  }
+</style>

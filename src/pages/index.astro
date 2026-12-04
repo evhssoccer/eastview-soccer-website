@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import NextGame from "../components/NextGame.astro";
 import EventCard from "../components/EventCard.astro";
+import VolunteerSignup from "../components/VolunteerSignup.astro";
 import OpponentMark from "../components/OpponentMark.astro";
 import {
   eventIsUpcoming, getEvents, getGames, getSettings, getSponsors, getTeams, groupMatchups, isUpcoming, mapLink,
@@ -44,15 +45,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
   </section>
 
   <div class="wrap">
-    <section class="section volunteer-signup card" aria-labelledby="vol-title">
-      <img src="/images/volunteers-logo.png" width="325" height="108" alt="East View Patriots Soccer Volunteers">
-      <div class="vs-text">
-        <h2 id="vol-title" class="visually-hidden">Volunteer with the Booster Club</h2>
-        <p>Concessions and game-day help are run entirely by parent volunteers, and every dollar raised goes straight back to our athletes: equipment, team meals, Senior Night, and the end-of-year banquet.</p>
-        <p><strong>Even one hour makes a difference.</strong> If you can give a little time this season, it would help us out a lot.</p>
-      </div>
-      <a class="btn btn-red" href="https://www.signupgenius.com/go/10C054FA4AE2AA1F4C25-68041083-concessions" target="_blank" rel="noopener">Volunteer Now</a>
-    </section>
+    <VolunteerSignup class="home-vol" />
 
     <section class="section">
       <div class="section-head">
@@ -219,14 +212,8 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
   .sp { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red-dark); }
   .tix { align-self: stretch; }
 
-  .volunteer-signup {
-    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px;
-    padding: 24px 28px; margin-top: 32px; border-top: 6px solid var(--red);
-  }
-  .volunteer-signup img { width: 260px; }
-  .vs-text p { margin: 0 0 6px; color: var(--ink); }
-  .vs-text p:last-child { margin: 0; }
-  .vs-text strong { color: var(--navy); }
+  /* The next section's own top padding supplies the space below the banner. */
+  :global(.home-vol) { margin: 32px 0 0 !important; }
 
   .events-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 
@@ -267,11 +254,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
     .lede { margin-left: auto; margin-right: auto; }
     .cta { justify-content: center; }
     .events-grid, .teams, .stacked .upcoming { grid-template-columns: 1fr; }
-    .volunteer { flex-direction: column; align-items: flex-start; }
-    .volunteer-signup { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 16px; padding: 20px; }
-    .volunteer-signup img { width: 240px; }
-    .volunteer-signup .btn { justify-self: stretch; }
-  }
+    .volunteer { flex-direction: column; align-items: flex-start; }  }
   @media (max-width: 460px) {
     .results { grid-template-columns: 1fr; }
     .col li { flex-direction: column; padding: 4px 0; }
