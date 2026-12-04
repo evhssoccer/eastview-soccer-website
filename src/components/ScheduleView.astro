@@ -16,6 +16,9 @@ const at = now();
 const nextDay = nextGameDay(games, at);
 const next = nextDay.find((g) => g.status === "Scheduled" && isUpcoming(g, at));
 const rec = team ? record(games) : null;
+// Same as the home page: when women and men both play on the next game day, the card goes full width
+// with Women's games on the left and Men's on the right.
+const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
 
 const months: { label: string; games: typeof games }[] = [];
 for (const g of games) {
@@ -44,8 +47,8 @@ const men = teams.filter((t) => t.gender === "Men");
   </nav>
 
   {(nextDay.length > 0 || rec) && (
-    <div class:list={["hero", { single: !nextDay.length || !rec }]}>
-      {nextDay.length > 0 && <NextGame games={nextDay} showTeam={!team} />}
+    <div class:list={["hero", { single: !split && (!nextDay.length || !rec), wide: split }]}>
+      {nextDay.length > 0 && <NextGame games={nextDay} showTeam={!team} byGender />}
       {rec && (
         <div class="season-box">
           <h2 class="section-title">Season Record</h2>
@@ -143,6 +146,7 @@ const men = teams.filter((t) => t.gender === "Men");
 
   .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; margin-bottom: 28px; }
   .hero.single { grid-template-columns: minmax(0, 720px); justify-content: center; }
+  .hero.wide { grid-template-columns: minmax(0, 1fr); }
   .season-box { display: flex; flex-direction: column; }
   .team-link { margin: 14px 0 0; }
 
