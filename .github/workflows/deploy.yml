@@ -92,7 +92,8 @@ jobs:
           # .well-known (SSL validation) and cgi-bin belong to Bluehost, so leave them alone.
           # Old _astro/ stylesheets and scripts are kept (protected from --delete): browsers may hold a
           # cached page for a few minutes that still points at them, and it would show unstyled if they vanished.
-          rsync -rlz --checksum --delete \
+          # --delay-updates swaps every changed file into place at the very end, so nobody loads a half-uploaded site.
+          rsync -rlz --checksum --delete-after --delay-updates \
             --exclude '.well-known/' --exclude 'cgi-bin/' --filter 'P _astro/*' \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             dist/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
