@@ -7,20 +7,30 @@ import { groupMatchups, mapLink } from "../lib/data";
 import { fmtFull, fmtTime } from "../lib/time";
 import OpponentMark from "./OpponentMark.astro";
 
-interface Props { games: Game[]; showTeam?: boolean }
-const { games, showTeam = true } = Astro.props;
+interface Props { games: Game[]; showTeam?: boolean; byGender?: boolean }
+const { games, showTeam = true, byGender = false } = Astro.props;
 const day = games[0];
 const kickoffs = games.filter((g) => g.timeKnown && g.status === "Scheduled").map((g) => g.start.toISOString());
 
-const matchups = groupMatchups(games);
 const single = games.length === 1;
+// With byGender, a day where both women and men play shows Women's games on the left and Men's on the right.
+const women = games.filter((g) => g.team.gender === "Women");
+const men = games.filter((g) => g.team.gender === "Men");
+const split = byGender && women.length > 0 && men.length > 0;
+const groups: [string, ReturnType<typeof groupMatchups>][] = split
+  ? [["Women", groupMatchups(women)], ["Men", groupMatchups(men)]]
+  : [["", groupMatchups(games)]];
 ---
-<section class="next card" aria-label="Next game day">
+<section class:list={["next card", { split }]} aria-label="Next game day">
   <header class="top">
     <p class="label">{single && !showTeam ? "Next Game" : single ? `Next Game · ${day.team.name}` : "Next Game Day"}</p>
     <p class="date slab">{fmtFull.format(day.start)}</p>
   </header>
 
+  <div class="groups">
+  {groups.map(([label, matchups]) => (
+  <div class="group">
+  {label && <h3 class="glabel">{label}'s Soccer</h3>}
   {matchups.map((m) => (
     <div class="matchup-block">
       <div class="matchup">
@@ -56,6 +66,9 @@ const single = games.length === 1;
       </div>
     </div>
   ))}
+  </div>
+  ))}
+  </div>
 
   {kickoffs.length > 0 && (
     <div class="countdown" data-starts={kickoffs.join(",")}>
@@ -97,6 +110,17 @@ const single = games.length === 1;
   .top { text-align: center; padding: 18px 20px 14px; background: var(--navy); color: #fff; border-bottom: 4px solid var(--red); }
   .label { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #ffb3b4; }
   .date { margin: 6px 0 0; font-size: clamp(1.15rem, 3vw, 1.45rem); text-transform: uppercase; }
+
+  .split .groups { display: grid; grid-template-columns: 1fr 1fr; }
+  .split .group + .group { border-left: 1px solid var(--line); }
+  .glabel {
+    margin: 0; padding: 12px 18px 0; text-align: center; font-family: var(--slab); font-weight: 400;
+    font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--navy);
+  }
+  @media (max-width: 760px) {
+    .split .groups { grid-template-columns: 1fr; }
+    .split .group + .group { border-left: 0; border-top: 4px solid var(--line); }
+  }
 
   .matchup-block { padding: 20px 18px; }
   .matchup-block + .matchup-block { border-top: 1px solid var(--line); }

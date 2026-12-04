@@ -19,6 +19,9 @@ const nextDay = nextGameDay(games, at);
 // One card per date + opponent, with that night's Home and Away games side by side.
 // Coming Up covers the two weeks (Settings: Coming Up Days) after the Next Game Day.
 const windowEnd = (nextDay[0]?.start ?? at).getTime() + settings.comingUpDays * 864e5;
+// When both women and men play on the Next Game Day, that card spans the full width (Women left, Men right)
+// and Coming Up sits below it in two columns.
+const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
 const list = groupMatchups(upcomingGames.filter((g) => !nextDay.includes(g) && g.start.getTime() <= windowEnd));
 const upcomingEvents = events.filter((e) => eventIsUpcoming(e, at)).slice(0, settings.homeEvents);
 const results = games.filter((g) => g.result).slice(-4).reverse();
@@ -61,8 +64,8 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
       {list.length === 0 && nextDay.length === 0 ? (
         <p class="empty">No upcoming games posted yet. The {settings.season} schedule is coming soon!</p>
       ) : (
-        <div class:list={["games-grid", { "one-col": !nextDay.length || !list.length }]}>
-          {nextDay.length > 0 && <NextGame games={nextDay} />}
+        <div class:list={["games-grid", { "one-col": !split && (!nextDay.length || !list.length), stacked: split }]}>
+          {nextDay.length > 0 && <NextGame games={nextDay} byGender />}
           {list.length > 0 && (
           <div>
           <h3 class="coming">Coming Up</h3>
@@ -179,6 +182,8 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
 
   .games-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start; }
   .games-grid.one-col { grid-template-columns: minmax(0, 760px); }
+  .games-grid.stacked { grid-template-columns: minmax(0, 1fr); }
+  .stacked .upcoming { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .coming { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
   .upcoming { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .upcoming > li { padding: 12px 14px; }
@@ -242,7 +247,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
     .hero-grid { grid-template-columns: 1fr; gap: 20px; text-align: center; padding-top: 20px; }
     .lede { margin-left: auto; margin-right: auto; }
     .cta { justify-content: center; }
-    .events-grid, .teams { grid-template-columns: 1fr; }
+    .events-grid, .teams, .stacked .upcoming { grid-template-columns: 1fr; }
     .volunteer { flex-direction: column; align-items: flex-start; }
   }
   @media (max-width: 460px) {
