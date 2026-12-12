@@ -22,6 +22,8 @@ export interface Settings {
   email: string;
   announcement: string;
   announcementLink: string;
+  /** Outside store (e.g. the merch site) for the Store menu item; blank = the site's own /store/ page. */
+  storeLink: string;
   /** East View's home field, used for home games that leave Location/Address blank. */
   homeStadium: string;
   homeAddress: string;
@@ -40,6 +42,7 @@ export async function getSettings(): Promise<Settings> {
     email: get("Club Email") || "eastviewsoccer@gmail.com",
     announcement: get("Announcement"),
     announcementLink: get("Announcement Link"),
+    storeLink: get("Store Link"),
     homeStadium: get("Home Stadium") || "Patriot Stadium",
     homeAddress: get("Home Address") || "4490 E University Ave, Georgetown, TX 78626",
     homeTicketsLink: get("Home Tickets Link"),

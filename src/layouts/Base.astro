@@ -21,8 +21,9 @@ const nav = [
   ["Teams", "/teams/", "teams"],
   ["Coaches", "/coaches/", "coaches"],
   ["Events", "/events/", "events"],
-  // The Store link only appears while the sheet's Store tab has something for sale.
-  ...(products.length ? [["Store", "/store/", "store"]] : []),
+  // Store goes to Settings "Store Link" (an outside store, new tab) when set; otherwise to /store/,
+  // and only while the sheet's Store tab has something for sale.
+  ...(settings.storeLink ? [["Store", settings.storeLink, "store-out"]] : products.length ? [["Store", "/store/", "store"]] : []),
   ["About", "/about/", "about"],
   ["Contact", "/contact/", "contact"],
 ];
@@ -90,7 +91,9 @@ const noindex = sample || process.env.NOINDEX === "1";
                 </div>
               </li>
             ) : (
-              <li><a href={href} class:list={{ active: active === key }}>{label}</a></li>
+              <li>{key === "store-out"
+                ? <a href={href} target="_blank" rel="noopener">{label}</a>
+                : <a href={href} class:list={{ active: active === key }}>{label}</a>}</li>
             ))}
           </ul>
         </nav>
