@@ -186,10 +186,11 @@ export async function getGames(): Promise<Game[]> {
     const t = parseTime(r["Time"] ?? "");
     const start = centralDate(d[0], d[1], d[2], t?.[0] ?? 12, t?.[1] ?? 0);
     const statusRaw = (r["Status"] || "Scheduled").toLowerCase();
-    const status = statusRaw.startsWith("final") ? "Final"
-      : statusRaw.startsWith("post") ? "Postponed"
-      : statusRaw.startsWith("cancel") ? "Canceled" : "Scheduled";
     const ev = num(r["EV Score"] ?? ""), opp = num(r["Opp Score"] ?? "");
+    // Entering both scores makes a game Final, even if Status still says Scheduled.
+    const status = statusRaw.startsWith("post") ? "Postponed"
+      : statusRaw.startsWith("cancel") ? "Canceled"
+      : statusRaw.startsWith("final") || (ev !== null && opp !== null) ? "Final" : "Scheduled";
     const result: Result | null = status === "Final" && ev !== null && opp !== null
       ? ev > opp ? "W" : ev < opp ? "L" : "T" : null;
     const venueRaw = (r["Home/Away"] || "Home").toLowerCase();
@@ -289,7 +290,8 @@ export function record(games: Game[]): Record_ {
     const t = gs.filter((g) => g.result === "T").length;
     return `${w}-${l}-${t}`;
   };
-  const done = games.filter((g) => g.result).sort((a, b) => a.start.getTime() - b.start.getTime());
+  // Scrimmage scores are shown on the schedule but don't count toward records or streaks.
+  const done = games.filter((g) => g.result && !/scrimmage/i.test(g.special)).sort((a, b) => a.start.getTime() - b.start.getTime());
   let streak = "";
   if (done.length) {
     const last = done[done.length - 1].result!;
