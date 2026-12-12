@@ -1,0 +1,20 @@
+---
+/** Gear store promo image, linked to the same place as the announcement bar (Settings: Announcement Link).
+ *  Shown under the volunteer banner on the Home, Events, and About pages. */
+import { getSettings } from "../lib/data";
+interface Props { class?: string }
+const { class: extra } = Astro.props;
+const { announcementLink } = await getSettings();
+const alt = "East View Soccer Gear Store now open. Order by December 20th. Tees, hoodies, hats and more for players and fans. Shop now.";
+---
+{announcementLink && (
+  <a class:list={["gear-banner no-print", extra]} href={announcementLink} target="_blank" rel="noopener">
+    <img src="/images/gear-store-banner.webp" width="1500" height="500" alt={alt}>
+  </a>
+)}
+
+<style>
+  .gear-banner { display: block; margin: 24px 0 32px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .gear-banner img { display: block; width: 100%; height: auto; transition: transform 0.2s; }
+  .gear-banner:hover img { transform: scale(1.01); }
+</style>

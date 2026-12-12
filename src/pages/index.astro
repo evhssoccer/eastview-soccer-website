@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import NextGame from "../components/NextGame.astro";
 import EventCard from "../components/EventCard.astro";
 import VolunteerSignup from "../components/VolunteerSignup.astro";
+import GearStoreBanner from "../components/GearStoreBanner.astro";
 import OpponentMark from "../components/OpponentMark.astro";
 import {
   eventIsUpcoming, getEvents, getGames, getSettings, getSponsors, getTeams, groupMatchups, isUpcoming, mapLink,
@@ -46,6 +47,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
 
   <div class="wrap">
     <VolunteerSignup class="home-vol" />
+    <GearStoreBanner class="home-gear" />
 
     <section class="section">
       <div class="section-head">
@@ -214,6 +216,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
 
   /* The next section's own top padding supplies the space below the banner. */
   :global(.home-vol) { margin: 32px 0 0 !important; }
+  :global(.home-gear) { margin-bottom: 0 !important; }
 
   .events-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 

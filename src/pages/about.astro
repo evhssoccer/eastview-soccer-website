@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import VolunteerSignup from "../components/VolunteerSignup.astro";
+import GearStoreBanner from "../components/GearStoreBanner.astro";
 import { getBoard, getSettings, getSponsors } from "../lib/data";
 
 const [board, settings, sponsors] = await Promise.all([getBoard(), getSettings(), getSponsors()]);
@@ -29,6 +30,7 @@ const volunteer = [
     </div>
 
     <VolunteerSignup class="about-vol" />
+    <GearStoreBanner />
 
     <section id="volunteer" class="vol">
       <h2 class="section-title">We Need You</h2>
