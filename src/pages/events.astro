@@ -26,7 +26,7 @@ const past = events.filter((e) => !eventIsUpcoming(e, at)).reverse();
       <a class="btn btn-outline btn-sm no-print sub" href="/calendar/events.ics">Subscribe to Calendar</a>
     </div>
     {upcoming.length
-      ? <div class="list">{upcoming.map((e) => <EventCard event={e} />)}</div>
+      ? <div class="list" data-show={upcoming.length}>{upcoming.map((e) => <EventCard event={e} live />)}</div>
       : <p class="empty">No upcoming events right now. Check back soon!</p>}
 
     {past.length > 0 && (

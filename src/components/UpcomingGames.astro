@@ -1,0 +1,101 @@
+---
+/** Home page games: the Next Game Day card plus Coming Up, as they stand at one point in time (a GameDayPhase). */
+import NextGame from "./NextGame.astro";
+import OpponentMark from "./OpponentMark.astro";
+import type { Game, GameDayPhase, Settings } from "../lib/data";
+import { groupMatchups, isUpcoming, mapLink } from "../lib/data";
+import { fmtMonthDay, fmtTime, fmtWeekday } from "../lib/time";
+
+interface Props { games: Game[]; phase: GameDayPhase; settings: Settings }
+const { games, phase: { at, nextDay }, settings } = Astro.props;
+// Coming Up covers the two weeks (Settings: Coming Up Days) after the Next Game Day,
+// one card per date + opponent, with that night's Home and Away games side by side.
+const windowEnd = (nextDay[0]?.start ?? at).getTime() + settings.comingUpDays * 864e5;
+const list = groupMatchups(games.filter((g) => isUpcoming(g, at) && !nextDay.includes(g) && g.start.getTime() <= windowEnd));
+// When both women and men play on the Next Game Day, that card spans the full width (Women left, Men right)
+// and Coming Up sits below it in two columns.
+const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
+---
+{list.length === 0 && nextDay.length === 0 ? (
+  <p class="empty">No upcoming games posted yet. The {settings.season} schedule is coming soon!</p>
+) : (
+  <div class:list={["games-grid", { "one-col": !split && (!nextDay.length || !list.length), stacked: split }]}>
+    {nextDay.length > 0 && <NextGame games={nextDay} byGender />}
+    {list.length > 0 && (
+    <div>
+    <h3 class="coming">Coming Up</h3>
+    <ol class="upcoming">
+      {list.map((m) => (
+        <li class="card">
+          <div class="head">
+            <div class="d">
+              <span class="md">{fmtMonthDay.format(m.start)}</span>
+              <span class="wd">{fmtWeekday.format(m.start)}</span>
+            </div>
+            <OpponentMark name={m.opponent} logo={m.logo} size={40} />
+            <p class="o">vs {m.opponent}{m.mascot && <small>{m.mascot}</small>}</p>
+          </div>
+          <div class:list={["cols", { one: m.columns.length === 1 }]}>
+            {m.columns.map((c) => (
+              <div class:list={["col", c.venue.toLowerCase()]}>
+                <p class="venue">{c.venue}
+                  {(c.location || c.address) && <a href={mapLink(c.address, c.location)} target="_blank" rel="noopener">{c.location || c.address}</a>}
+                </p>
+                <ul>
+                  {c.games.map((g) => (
+                    <li class:list={{ off: g.status !== "Scheduled" }}>
+                      <span class="tm">{g.status === "Postponed" ? "PPD" : g.timeKnown ? fmtTime.format(g.start) : "TBD"}</span>
+                      <a href={`/schedule/${g.team.slug}/#g-${g.id}`}>{g.team.name}</a>
+                      {g.special && <b class="sp">{g.special}</b>}
+                    </li>
+                  ))}
+                </ul>
+                {c.tickets && <a class="btn btn-red btn-sm tix" href={c.tickets} target="_blank" rel="noopener">Tickets</a>}
+              </div>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+    </div>
+    )}
+  </div>
+)}
+
+<style>
+  .games-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start; }
+  .games-grid.one-col { grid-template-columns: minmax(0, 760px); }
+  .games-grid.stacked { grid-template-columns: minmax(0, 1fr); }
+  .stacked .upcoming { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .coming { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .upcoming { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .upcoming > li { padding: 12px 14px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .d { width: 54px; flex: none; display: flex; flex-direction: column; }
+  .md { font-family: var(--slab); color: var(--navy); text-transform: uppercase; font-size: 1.05rem; line-height: 1.1; }
+  .wd { font-size: 0.72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .o { margin: 0; font-weight: 800; color: var(--navy); line-height: 1.2; }
+  .o small { margin-left: 6px; font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .cols.one { grid-template-columns: 1fr; }
+  .col { display: flex; flex-direction: column; border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+  .col.home { border-top-color: var(--red); }
+  .venue { margin: 0 0 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--navy); }
+  .col.home .venue { color: var(--red-dark); }
+  .venue a { display: block; letter-spacing: 0; text-transform: none; font-size: 0.8rem; font-weight: 700; color: var(--ink); }
+  .col ul { list-style: none; margin: 0 0 8px; padding: 0; flex: 1; }
+  .col li { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 0.85rem; padding: 2px 0; }
+  .col li.off { opacity: 0.6; }
+  .col li a { color: var(--ink); text-decoration: none; }
+  .col li a:hover { text-decoration: underline; }
+  .tm { font-weight: 800; color: var(--navy); min-width: 62px; font-variant-numeric: tabular-nums; }
+  .sp { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red-dark); }
+  .tix { align-self: stretch; }
+
+  @media (max-width: 960px) { .games-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .stacked .upcoming { grid-template-columns: 1fr; } }
+  @media (max-width: 460px) {
+    .col li { flex-direction: column; padding: 4px 0; }
+    .col li + li { border-top: 1px dashed var(--line); }
+  }
+</style>

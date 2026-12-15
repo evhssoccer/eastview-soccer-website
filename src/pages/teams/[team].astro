@@ -12,7 +12,7 @@ const { team } = Astro.props as { team: Team };
 const [games, players, coaches, settings] = await Promise.all([getGames(), getPlayers(), getCoaches(), getSettings()]);
 const at = now();
 const teamGames = games.filter((g) => g.team.slug === team.slug);
-const upcoming = teamGames.filter((g) => isUpcoming(g, at)).slice(0, 3);
+const upcoming = teamGames.filter((g) => isUpcoming(g, at)).slice(0, 12);
 const recent = teamGames.filter((g) => g.result).slice(-3).reverse();
 const roster = players.filter((p) => p.team.slug === team.slug);
 const staff = coaches.filter((c) => c.teams.some((t) => t.slug === team.slug));
@@ -37,7 +37,7 @@ const hasClass = roster.some((p) => p.classYear);
           <a class="more-link" href={`/schedule/${team.slug}/`}>Full schedule &rarr;</a>
         </div>
         {upcoming.length
-          ? upcoming.map((g) => <GameCard game={g} showTeam={false} upcoming />)
+          ? <div data-show="3">{upcoming.map((g, i) => <GameCard game={g} showTeam={false} upcoming live hidden={i >= 3} />)}</div>
           : <p class="empty">No upcoming games posted.</p>}
 
         {recent.length > 0 && (

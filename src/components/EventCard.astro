@@ -1,10 +1,11 @@
 ---
 import type { ClubEvent } from "../lib/data";
-import { mapLink } from "../lib/data";
+import { eventExpires, mapLink } from "../lib/data";
 import { fmtMonthDay, fmtTime, fmtWeekdayLong } from "../lib/time";
 
-interface Props { event: ClubEvent; compact?: boolean; showDetails?: boolean }
-const { event: e, compact = false } = Astro.props;
+interface Props { event: ClubEvent; compact?: boolean; showDetails?: boolean; live?: boolean; hidden?: boolean }
+// live: the card hides itself once the event is over (see the script in Base.astro).
+const { event: e, compact = false, live = false, hidden = false } = Astro.props;
 const showDetails = Astro.props.showDetails ?? !compact;
 const [mon, day] = fmtMonthDay.format(e.start).split(" ");
 const multiDay = e.end && fmtMonthDay.format(e.end) !== fmtMonthDay.format(e.start);
@@ -13,7 +14,7 @@ const time = e.timeKnown
   : "";
 const who = e.audience;
 ---
-<article class:list={["event card", { compact }]}>
+<article class:list={["event card", { compact }]} data-expires={live ? eventExpires(e) : undefined} hidden={hidden}>
   <div class="date" aria-hidden="true"><span class="mon">{mon}</span><span class="day slab">{day}</span></div>
   <div class="body">
     <p class="meta">

@@ -7,10 +7,13 @@ edited in this code for day-to-day updates.
 ## How updates reach the site
 
 1. An approved volunteer edits the Google Sheet.
-2. Hourly from 8am through the 12:07am run (Central), a GitHub Action
-   (`.github/workflows/deploy.yml`) rebuilds the site from the published sheet and uploads it to
-   Bluehost (`public_html`) over SSH. GitHub can start scheduled runs late.
+2. A GitHub Action (`.github/workflows/deploy.yml`) rebuilds the site from the published sheet and
+   uploads it to Bluehost (`public_html`) over SSH. It's scheduled hourly, but GitHub often starts
+   only one or two scheduled runs a day.
 3. To publish right away: GitHub → **Actions** → **Deploy site** → **Run workflow**.
+
+Between rebuilds, pages check the clock when opened (script in `Base.astro`), so finished games and
+events drop off and the next game day moves up. New scores and sheet edits still need a rebuild.
 
 If the sheet can't be read, the build fails and the current site stays up unchanged.
 

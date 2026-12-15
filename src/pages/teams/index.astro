@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { getGames, getSettings, getTeams, isUpcoming, record } from "../../lib/data";
+import { gameExpires, getGames, getSettings, getTeams, isUpcoming, record } from "../../lib/data";
 import { fmtMonthDay, now } from "../../lib/time";
 
 const [teams, games, settings] = await Promise.all([getTeams(), getGames(), getSettings()]);
@@ -9,7 +9,7 @@ const groups = (["Women", "Men"] as const).map((gender) => ({
   gender,
   teams: teams.filter((t) => t.gender === gender).map((t) => {
     const tg = games.filter((g) => g.team.slug === t.slug);
-    return { team: t, rec: record(tg), next: tg.find((g) => isUpcoming(g, at) && g.status === "Scheduled") };
+    return { team: t, rec: record(tg), next: tg.filter((g) => isUpcoming(g, at) && g.status === "Scheduled").slice(0, 10) };
   }),
 }));
 ---
@@ -30,7 +30,11 @@ const groups = (["Women", "Men"] as const).map((gender) => ({
               <span class="lvl slab">{team.level}</span>
               <span class="nm">{team.name}</span>
               <span class="rec">{rec.played ? `Record ${rec.overall}` : "Season starts soon"}</span>
-              {next && <span class="nx">Next: {next.venue === "Away" ? "at" : "vs"} {next.opponent}, {fmtMonthDay.format(next.start)}</span>}
+              {next.length > 0 && (
+                <span data-show="1">
+                  {next.map((g, i) => <span class="nx" data-expires={gameExpires(g)} hidden={i > 0}>Next: {g.venue === "Away" ? "at" : "vs"} {g.opponent}, {fmtMonthDay.format(g.start)}</span>)}
+                </span>
+              )}
               <span class="go">Roster &amp; schedule &rarr;</span>
             </a>
           ))}

@@ -2,23 +2,19 @@
 /** College-style season schedule (modeled on texaslonghorns.com): team tabs, next game day (every team playing, home/away) + countdown,
  *  record summary, card list grouped by month, and a text-only table view. */
 import type { Team } from "../lib/data";
-import { getGames, getSettings, getTeams, isUpcoming, nextGameDay, record } from "../lib/data";
+import { gameDayPhases, gameExpires, getGames, getSettings, getTeams, isUpcoming, record } from "../lib/data";
 import { fmtMonthDay, fmtMonthYear, fmtTime, fmtWeekday, now } from "../lib/time";
 import GameCard from "./GameCard.astro";
-import NextGame from "./NextGame.astro";
-import RecordBar from "./RecordBar.astro";
+import ScheduleHero from "./ScheduleHero.astro";
 
 interface Props { team?: Team }
 const { team } = Astro.props;
 const [allGames, teams, settings] = await Promise.all([getGames(), getTeams(), getSettings()]);
 const games = team ? allGames.filter((g) => g.team.slug === team.slug) : allGames;
 const at = now();
-const nextDay = nextGameDay(games, at);
-const next = nextDay.find((g) => g.status === "Scheduled" && isUpcoming(g, at));
+const phases = gameDayPhases(games, at);
+const jumps = games.filter((g) => g.status === "Scheduled" && isUpcoming(g, at)).slice(0, 30);
 const rec = team ? record(games) : null;
-// Same as the home page: when women and men both play on the next game day, the card goes full width
-// with Women's games on the left and Men's on the right.
-const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
 
 const months: { label: string; games: typeof games }[] = [];
 for (const g of games) {
@@ -46,18 +42,11 @@ const men = teams.filter((t) => t.gender === "Men");
     {men.map((t) => <a href={`/schedule/${t.slug}/`} class:list={{ on: team?.slug === t.slug }}>{t.level}</a>)}
   </nav>
 
-  {(nextDay.length > 0 || rec) && (
-    <div class:list={["hero", { single: !split && (!nextDay.length || !rec), wide: split }]}>
-      {nextDay.length > 0 && <NextGame games={nextDay} showTeam={!team} byGender />}
-      {rec && (
-        <div class="season-box">
-          <h2 class="section-title">Season Record</h2>
-          <RecordBar rec={rec} districtName={settings.districtName} />
-          <p class="team-link"><a class="more-link" href={`/teams/${team!.slug}/`}>{team!.name} roster &amp; coaches &rarr;</a></p>
-        </div>
-      )}
-    </div>
-  )}
+  <div data-phases>
+    {phases.map((p, i) => i === 0
+      ? <div data-until={p.until}><ScheduleHero nextDay={p.nextDay} team={team} rec={rec} districtName={settings.districtName} /></div>
+      : <template data-until={p.until}><ScheduleHero nextDay={p.nextDay} team={team} rec={rec} districtName={settings.districtName} /></template>)}
+  </div>
 
   <div class="toolbar no-print">
     <div class="views" role="group" aria-label="View">
@@ -65,7 +54,7 @@ const men = teams.filter((t) => t.gender === "Men");
       <button type="button" data-view="text" aria-pressed="false">Text Only</button>
     </div>
     <div class="tools">
-      {next && <a class="btn btn-outline btn-sm" href={`#g-${next.id}`}>Jump to next game</a>}
+      <span class="jump" data-show="1">{jumps.map((g, i) => <a class="btn btn-outline btn-sm" href={`#g-${g.id}`} data-expires={gameExpires(g)} hidden={i > 0}>Jump to next game</a>)}</span>
       <a class="btn btn-outline btn-sm" href={feed} title="Subscribe in Google Calendar, Apple Calendar, or Outlook">Subscribe to Calendar</a>
       <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
     </div>
@@ -144,16 +133,11 @@ const men = teams.filter((t) => t.gender === "Men");
   .team-tabs a.on { background: var(--navy); color: #fff; border-color: var(--navy); }
   .grp { margin: 0 2px 0 12px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 
-  .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; margin-bottom: 28px; }
-  .hero.single { grid-template-columns: minmax(0, 720px); justify-content: center; }
-  .hero.wide { grid-template-columns: minmax(0, 1fr); }
-  .season-box { display: flex; flex-direction: column; }
-  .team-link { margin: 14px 0 0; }
-
   .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
   .views { display: inline-flex; border: 2px solid var(--navy); border-radius: 8px; overflow: hidden; }
   .views button { border: 0; background: #fff; color: var(--navy); font: 800 0.85rem var(--sans); padding: 8px 16px; cursor: pointer; }
   .views button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .jump { display: contents; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 
   .month-title {
@@ -166,6 +150,5 @@ const men = teams.filter((t) => t.gender === "Men");
   .anchor:target :global(.game) { outline: 3px solid var(--red); outline-offset: 2px; }
   .key { font-size: 0.85rem; color: var(--muted); }
 
-  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
   @media print { .view-text[hidden] { display: block !important; } .view-list { display: none !important; } }
 </style>

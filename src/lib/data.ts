@@ -220,9 +220,12 @@ export async function getGames(): Promise<Game[]> {
   return games.sort((a, b) => a.start.getTime() - b.start.getTime() || a.team.sort - b.team.sort);
 }
 
-/** Games that haven't happened yet (kept until 3 hours after kickoff). */
+/** When a game stops counting as upcoming: 3 hours after kickoff. */
+export const gameExpires = (g: Game) => g.start.getTime() + 3 * 3600_000;
+
+/** Games that haven't happened yet. */
 export const isUpcoming = (g: Game, at = now()) =>
-  g.status !== "Final" && g.status !== "Canceled" && g.start.getTime() + 3 * 3600_000 > at.getTime();
+  g.status !== "Final" && g.status !== "Canceled" && gameExpires(g) > at.getTime();
 
 export interface VenueColumn {
   venue: Game["venue"];
@@ -272,6 +275,30 @@ export function nextGameDay(games: Game[], at = now()): Game[] {
   const first = games.find((g) => isUpcoming(g, at) && g.status === "Scheduled");
   if (!first) return [];
   return games.filter((g) => g.day === first.day && g.status !== "Canceled" && (g.status !== "Final"));
+}
+
+export interface GameDayPhase {
+  at: Date;
+  /** When this game day is over and the next phase takes over (ms). */
+  until: number;
+  nextDay: Game[];
+}
+
+/** The current "next game day" and the ones after it. Pages render them all, and the script in
+ *  Base.astro shows the right one when the page is opened, even if the site hasn't rebuilt lately. */
+export function gameDayPhases(games: Game[], at = now(), count = 8): GameDayPhase[] {
+  const phases: GameDayPhase[] = [];
+  while (phases.length < count) {
+    const nextDay = nextGameDay(games, at);
+    if (!nextDay.length) {
+      phases.push({ at, until: Number.MAX_SAFE_INTEGER, nextDay });
+      break;
+    }
+    const until = Math.max(...nextDay.filter((g) => g.status === "Scheduled").map(gameExpires));
+    phases.push({ at, until, nextDay });
+    at = new Date(until);
+  }
+  return phases;
 }
 
 export interface Record_ {
@@ -369,10 +396,9 @@ function audience(list: Team[], teams: Team[]): string {
   return [...groups.map((g) => `${g}'s teams`), ...rest.map((t) => t.name)].join(", ");
 }
 
-export const eventIsUpcoming =(e: ClubEvent, at = now()) => {
-  const until = e.end ?? new Date(e.start.getTime() + (e.timeKnown ? 3 : 24) * 3600_000);
-  return until.getTime() > at.getTime();
-};
+export const eventExpires = (e: ClubEvent) =>
+  (e.end ?? new Date(e.start.getTime() + (e.timeKnown ? 3 : 24) * 3600_000)).getTime();
+export const eventIsUpcoming = (e: ClubEvent, at = now()) => eventExpires(e) > at.getTime();
 
 // ---------------------------------------------------------------- Players
 

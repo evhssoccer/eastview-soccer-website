@@ -112,6 +112,33 @@ const noindex = sample || process.env.NOINDEX === "1";
   <main id="main">
     <slot />
   </main>
+  <script is:inline>
+    // The site is built ahead of time, so check the clock when the page is opened:
+    // past games and events drop off and the next ones move up, even if the site hasn't rebuilt lately.
+    (function () {
+      var now = Date.now();
+      // data-phases: show the first version that hasn't run out (later ones wait in <template>s).
+      document.querySelectorAll("[data-phases]").forEach(function (box) {
+        var all = Array.from(box.children);
+        var pick = all.find(function (p) { return +p.dataset.until > now; }) || all[all.length - 1];
+        if (!pick || pick === all[0]) return;
+        all[0].hidden = true;
+        // The first version's countdown script already covers the whole page.
+        pick.content.querySelectorAll("script").forEach(function (x) { x.remove(); });
+        box.append(pick.content);
+      });
+      // data-expires: hide once it's over. Inside data-show="N", keep the first N that are left.
+      document.querySelectorAll("[data-expires]").forEach(function (el) {
+        if (+el.dataset.expires <= now) el.hidden = true;
+      });
+      document.querySelectorAll("[data-show]").forEach(function (box) {
+        var left = +box.dataset.show;
+        Array.from(box.children).forEach(function (el) {
+          el.hidden = +el.dataset.expires <= now || left-- <= 0;
+        });
+      });
+    })();
+  </script>
 
   <footer class="site-footer">
     <div class="wrap foot-grid">

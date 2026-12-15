@@ -1,16 +1,17 @@
 ---
 import type { Game } from "../lib/data";
-import { mapLink } from "../lib/data";
+import { gameExpires, mapLink } from "../lib/data";
 import { googleCalendarLink } from "../lib/calendar";
 import { fmtMonthDay, fmtTime, fmtWeekday } from "../lib/time";
 import OpponentMark from "./OpponentMark.astro";
 
-interface Props { game: Game; showTeam?: boolean; upcoming: boolean }
-const { game: g, showTeam = true, upcoming } = Astro.props;
+interface Props { game: Game; showTeam?: boolean; upcoming: boolean; live?: boolean; hidden?: boolean }
+// live: the whole card hides itself once the game is over (see the script in Base.astro).
+const { game: g, showTeam = true, upcoming, live = false, hidden = false } = Astro.props;
 const time = g.timeKnown ? fmtTime.format(g.start) : "TBD";
 const resultClass = g.result === "W" ? "win" : g.result === "L" ? "loss" : "tie";
 ---
-<article class:list={["game card", g.venue.toLowerCase(), { done: !!g.result, off: g.status !== "Scheduled" && !g.result }]}>
+<article class:list={["game card", g.venue.toLowerCase(), { done: !!g.result, off: g.status !== "Scheduled" && !g.result }]} data-expires={live ? gameExpires(g) : undefined} hidden={hidden}>
   <div class="when">
     <span class="md">{fmtMonthDay.format(g.start)}</span>
     <span class="wd">{fmtWeekday.format(g.start)}</span>
@@ -51,10 +52,10 @@ const resultClass = g.result === "W" ? "win" : g.result === "L" ? "loss" : "tie"
       <p class="result tie">Canceled</p>
     ) : null}
     <div class="actions no-print">
-      {upcoming && g.ticketsLink && <a class="btn btn-red btn-sm" href={g.ticketsLink} target="_blank" rel="noopener">Tickets</a>}
+      {upcoming && g.ticketsLink && <a class="btn btn-red btn-sm" href={g.ticketsLink} data-expires={gameExpires(g)} target="_blank" rel="noopener">Tickets</a>}
       {g.recapLink && <a class="btn btn-outline btn-sm" href={g.recapLink} rel="noopener">Recap</a>}
       {upcoming && g.status === "Scheduled" && (
-        <a class="btn btn-outline btn-sm" href={googleCalendarLink(g)} rel="noopener" title="Add to Google Calendar">+ Calendar</a>
+        <a class="btn btn-outline btn-sm" href={googleCalendarLink(g)} data-expires={gameExpires(g)} rel="noopener" title="Add to Google Calendar">+ Calendar</a>
       )}
     </div>
   </div>

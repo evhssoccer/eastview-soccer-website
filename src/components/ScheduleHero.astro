@@ -1,0 +1,33 @@
+---
+/** Top of a schedule page: the Next Game Day card and, on a team's page, its season record. */
+import NextGame from "./NextGame.astro";
+import RecordBar from "./RecordBar.astro";
+import type { Game, Record_, Team } from "../lib/data";
+
+interface Props { nextDay: Game[]; team?: Team; rec: Record_ | null; districtName: string }
+const { nextDay, team, rec, districtName } = Astro.props;
+// Same as the home page: when women and men both play on the next game day, the card goes full width
+// with Women's games on the left and Men's on the right.
+const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
+---
+{(nextDay.length > 0 || rec) && (
+  <div class:list={["hero", { single: !split && (!nextDay.length || !rec), wide: split }]}>
+    {nextDay.length > 0 && <NextGame games={nextDay} showTeam={!team} byGender />}
+    {rec && (
+      <div class="season-box">
+        <h2 class="section-title">Season Record</h2>
+        <RecordBar rec={rec} districtName={districtName} />
+        <p class="team-link"><a class="more-link" href={`/teams/${team!.slug}/`}>{team!.name} roster &amp; coaches &rarr;</a></p>
+      </div>
+    )}
+  </div>
+)}
+
+<style>
+  .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; margin-bottom: 28px; }
+  .hero.single { grid-template-columns: minmax(0, 720px); justify-content: center; }
+  .hero.wide { grid-template-columns: minmax(0, 1fr); }
+  .season-box { display: flex; flex-direction: column; }
+  .team-link { margin: 14px 0 0; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+</style>
