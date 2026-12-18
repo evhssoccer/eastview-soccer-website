@@ -8,9 +8,18 @@ edited in this code for day-to-day updates.
 
 1. An approved volunteer edits the Google Sheet.
 2. A GitHub Action (`.github/workflows/deploy.yml`) rebuilds the site from the published sheet and
-   uploads it to Bluehost (`public_html`) over SSH. It's scheduled hourly, but GitHub often starts
-   only one or two scheduled runs a day.
-3. To publish right away: GitHub → **Actions** → **Deploy site** → **Run workflow**.
+   uploads it to Bluehost (`public_html`) over SSH. It has an hourly schedule of its own, but GitHub
+   often starts only a few of those a day.
+3. A Google Apps Script ([`scripts/update-website.gs`](scripts/update-website.gs), installed as its
+   own project at script.google.com under the club account) starts the workflow:
+   - hourly from 6 AM to midnight (Central);
+   - about 5 minutes after someone ticks the box on the sheet's **Update Website** tab (works from
+     the Sheets app on a phone). Its Status cell shows the last request, or why it failed.
+
+   It needs a fine-grained GitHub token (this repository only, **Actions: Read and write**) saved as
+   the script property `GITHUB_TOKEN`. The token expires about a year after it was made. To replace
+   it, make a new one, paste it over the old property, and run `setup()` again.
+4. To publish right away without the sheet: GitHub → **Actions** → **Deploy site** → **Run workflow**.
 
 Between rebuilds, pages check the clock when opened (script in `Base.astro`), so finished games and
 events drop off and the next game day moves up. New scores and sheet edits still need a rebuild.
