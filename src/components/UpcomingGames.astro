@@ -4,15 +4,14 @@ import NextGame from "./NextGame.astro";
 import OpponentMark from "./OpponentMark.astro";
 import type { Game, GameDayPhase, Settings } from "../lib/data";
 import { groupMatchups, isUpcoming, mapLink } from "../lib/data";
-import { fmtMonthDay, fmtTime, fmtWeekday, weekKey } from "../lib/time";
+import { fmtMonthDay, fmtTime, fmtWeekday, weekBefore } from "../lib/time";
 
 interface Props { games: Game[]; phase: GameDayPhase; settings: Settings }
-const { games, phase: { at, nextDay }, settings } = Astro.props;
-// Coming Up covers the rest of the Next Game Day's week (Monday-Sunday), so the following week only
-// appears once this week's games are over. One card per date + opponent, with that night's Home and
-// Away games side by side.
-const week = weekKey(nextDay[0]?.start ?? at);
-const list = groupMatchups(games.filter((g) => isUpcoming(g, at) && !nextDay.includes(g) && weekKey(g.start) === week));
+const { games, phase: { at, until, nextDay }, settings } = Astro.props;
+// Coming Up covers the 7 days from the day the page is opened: one card per date + opponent, with that
+// night's Home and Away games side by side. This renders every game that can come into range while this
+// phase lasts; data-from (7 days before the game) tells the script in Base.astro when to start showing it.
+const list = groupMatchups(games.filter((g) => isUpcoming(g, at) && !nextDay.includes(g) && weekBefore(g.start) < until));
 // When both women and men play on the Next Game Day, that card spans the full width (Women left, Men right)
 // and Coming Up sits below it in two columns.
 const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");
@@ -23,11 +22,11 @@ const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g)
   <div class:list={["games-grid", { "one-col": !split && (!nextDay.length || !list.length), stacked: split }]}>
     {nextDay.length > 0 && <NextGame games={nextDay} byGender />}
     {list.length > 0 && (
-    <div>
+    <div class="later" data-from={weekBefore(list[0].start)} hidden={weekBefore(list[0].start) > at.getTime()}>
     <h3 class="coming">Coming Up</h3>
     <ol class="upcoming">
       {list.map((m) => (
-        <li class="card">
+        <li class="card" data-from={weekBefore(m.start)} hidden={weekBefore(m.start) > at.getTime()}>
           <div class="head">
             <div class="d">
               <span class="md">{fmtMonthDay.format(m.start)}</span>
@@ -66,6 +65,7 @@ const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g)
 <style>
   .games-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start; }
   .games-grid.one-col { grid-template-columns: minmax(0, 760px); }
+  .games-grid:has(> .later[hidden]) { grid-template-columns: minmax(0, 760px); }
   .games-grid.stacked { grid-template-columns: minmax(0, 1fr); }
   .stacked .upcoming { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .coming { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }

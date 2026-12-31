@@ -127,6 +127,8 @@ const noindex = sample || process.env.NOINDEX === "1";
         pick.content.querySelectorAll("script").forEach(function (x) { x.remove(); });
         box.append(pick.content);
       });
+      // data-from: stay hidden until then.
+      document.querySelectorAll("[data-from]").forEach(function (el) { el.hidden = +el.dataset.from > now; });
       // data-expires: hide once it's over. Inside data-show="N", keep the first N that are left.
       document.querySelectorAll("[data-expires]").forEach(function (el) {
         if (+el.dataset.expires <= now) el.hidden = true;
