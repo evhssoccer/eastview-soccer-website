@@ -2,8 +2,8 @@
 import Base from "../../layouts/Base.astro";
 import GameCard from "../../components/GameCard.astro";
 import RecordBar from "../../components/RecordBar.astro";
-import { getCoaches, getGames, getPlayers, getSettings, getTeams, isUpcoming, record, type Team } from "../../lib/data";
-import { now } from "../../lib/time";
+import { gameExpires, getCoaches, getGames, getPlayers, getSettings, getTeams, isUpcoming, record, type Team } from "../../lib/data";
+import { now, weekKey } from "../../lib/time";
 
 export async function getStaticPaths() {
   return (await getTeams()).map((team) => ({ params: { team: team.slug }, props: { team } }));
@@ -12,7 +12,11 @@ const { team } = Astro.props as { team: Team };
 const [games, players, coaches, settings] = await Promise.all([getGames(), getPlayers(), getCoaches(), getSettings()]);
 const at = now();
 const teamGames = games.filter((g) => g.team.slug === team.slug);
-const upcoming = teamGames.filter((g) => isUpcoming(g, at)).slice(0, 12);
+const upcoming = teamGames.filter((g) => isUpcoming(g, at));
+// One group per week (Monday-Sunday). Only the first week with games left shows; the script in
+// Base.astro moves on to the next one when it's over.
+const weeks = [...new Set(upcoming.map((g) => weekKey(g.start)))].slice(0, 8)
+  .map((w) => upcoming.filter((g) => weekKey(g.start) === w));
 const recent = teamGames.filter((g) => g.result).slice(-3).reverse();
 const roster = players.filter((p) => p.team.slug === team.slug);
 const staff = coaches.filter((c) => c.teams.some((t) => t.slug === team.slug));
@@ -36,8 +40,12 @@ const hasClass = roster.some((p) => p.classYear);
           <h2 class="section-title">Upcoming Games</h2>
           <a class="more-link" href={`/schedule/${team.slug}/`}>Full schedule &rarr;</a>
         </div>
-        {upcoming.length
-          ? <div data-show="3">{upcoming.map((g, i) => <GameCard game={g} showTeam={false} upcoming live hidden={i >= 3} />)}</div>
+        {weeks.length
+          ? <div data-show="1">{weeks.map((gs, i) => (
+              <div data-expires={Math.max(...gs.map(gameExpires))} hidden={i > 0}>
+                {gs.map((g) => <GameCard game={g} showTeam={false} upcoming live />)}
+              </div>
+            ))}</div>
           : <p class="empty">No upcoming games posted.</p>}
 
         {recent.length > 0 && (

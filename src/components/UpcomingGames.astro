@@ -4,14 +4,15 @@ import NextGame from "./NextGame.astro";
 import OpponentMark from "./OpponentMark.astro";
 import type { Game, GameDayPhase, Settings } from "../lib/data";
 import { groupMatchups, isUpcoming, mapLink } from "../lib/data";
-import { fmtMonthDay, fmtTime, fmtWeekday } from "../lib/time";
+import { fmtMonthDay, fmtTime, fmtWeekday, weekKey } from "../lib/time";
 
 interface Props { games: Game[]; phase: GameDayPhase; settings: Settings }
 const { games, phase: { at, nextDay }, settings } = Astro.props;
-// Coming Up covers the two weeks (Settings: Coming Up Days) after the Next Game Day,
-// one card per date + opponent, with that night's Home and Away games side by side.
-const windowEnd = (nextDay[0]?.start ?? at).getTime() + settings.comingUpDays * 864e5;
-const list = groupMatchups(games.filter((g) => isUpcoming(g, at) && !nextDay.includes(g) && g.start.getTime() <= windowEnd));
+// Coming Up covers the rest of the Next Game Day's week (Monday-Sunday), so the following week only
+// appears once this week's games are over. One card per date + opponent, with that night's Home and
+// Away games side by side.
+const week = weekKey(nextDay[0]?.start ?? at);
+const list = groupMatchups(games.filter((g) => isUpcoming(g, at) && !nextDay.includes(g) && weekKey(g.start) === week));
 // When both women and men play on the Next Game Day, that card spans the full width (Women left, Men right)
 // and Coming Up sits below it in two columns.
 const split = nextDay.some((g) => g.team.gender === "Women") && nextDay.some((g) => g.team.gender === "Men");

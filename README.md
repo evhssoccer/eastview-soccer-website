@@ -22,7 +22,8 @@ edited in this code for day-to-day updates.
 4. To publish right away without the sheet: GitHub → **Actions** → **Deploy site** → **Run workflow**.
 
 Between rebuilds, pages check the clock when opened (script in `Base.astro`), so finished games and
-events drop off and the next game day moves up. New scores and sheet edits still need a rebuild.
+events drop off and the next game day moves up. "Upcoming Games" (home and team pages) shows one
+Monday-Sunday week at a time and moves on once that week's games are over. New scores and sheet edits still need a rebuild.
 
 If the sheet can't be read, the build fails and the current site stays up unchanged.
 

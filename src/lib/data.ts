@@ -17,7 +17,6 @@ export const slugify = (s: string) =>
 export interface Settings {
   season: string;
   /** Coming Up shows games within this many days after the Next Game Day. */
-  comingUpDays: number;
   homeEvents: number;
   email: string;
   announcement: string;
@@ -37,7 +36,6 @@ export async function getSettings(): Promise<Settings> {
   const get = (k: string) => rows.find((r) => r["Setting"]?.toLowerCase() === k.toLowerCase())?.["Value"] ?? "";
   return {
     season: get("Current Season") || "2026-2027",
-    comingUpDays: num(get("Coming Up Days")) ?? 14,
     homeEvents: num(get("Home Events To Show")) ?? 4,
     email: get("Club Email") || "eastviewsoccer@gmail.com",
     announcement: get("Announcement"),
@@ -220,8 +218,8 @@ export async function getGames(): Promise<Game[]> {
   return games.sort((a, b) => a.start.getTime() - b.start.getTime() || a.team.sort - b.team.sort);
 }
 
-/** When a game stops counting as upcoming: 3 hours after kickoff. */
-export const gameExpires = (g: Game) => g.start.getTime() + 3 * 3600_000;
+/** When a game stops counting as upcoming: 3 hours after kickoff, or midnight if the time is TBD (stored as noon). */
+export const gameExpires = (g: Game) => g.start.getTime() + (g.timeKnown ? 3 : 12) * 3600_000;
 
 /** Games that haven't happened yet. */
 export const isUpcoming = (g: Game, at = now()) =>

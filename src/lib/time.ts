@@ -66,3 +66,10 @@ export const icsStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replac
 /** Central-time calendar day key, e.g. 2027-01-09. */
 export const dayKey = (d: Date) => fmt({ year: "numeric", month: "2-digit", day: "2-digit" })
   .format(d).replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2");
+
+/** The Monday (Central time) that starts a date's Monday-Sunday week, e.g. 2027-01-04. */
+export function weekKey(d: Date): string {
+  const day = new Date(`${dayKey(d)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+  return day.toISOString().slice(0, 10);
+}
