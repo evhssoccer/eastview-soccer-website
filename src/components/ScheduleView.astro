@@ -2,7 +2,7 @@
 /** College-style season schedule (modeled on texaslonghorns.com): team tabs, next game day (every team playing, home/away) + countdown,
  *  record summary, card list grouped by month, and a text-only table view. */
 import type { Team } from "../lib/data";
-import { gameDayPhases, gameExpires, getGames, getSettings, getTeams, isUpcoming, record } from "../lib/data";
+import { gameDayPhases, gameExpires, getGames, getSettings, getTeams, isUpcoming, record, resultText } from "../lib/data";
 import { fmtMonthDay, fmtMonthYear, fmtTime, fmtWeekday, now } from "../lib/time";
 import GameCard from "./GameCard.astro";
 import ScheduleHero from "./ScheduleHero.astro";
@@ -91,7 +91,7 @@ const men = teams.filter((t) => t.gender === "Men");
                   {!team && <td>{g.team.name}</td>}
                   <td>{g.venue === "Away" ? "at" : "vs"} {g.opponent}{g.district && " *"}{g.special && ` (${g.special})`}</td>
                   <td>{g.location}</td>
-                  <td>{g.result ? `${g.result} ${g.evScore}-${g.oppScore}` : g.status !== "Scheduled" ? g.status : ""}</td>
+                  <td>{g.result ? resultText(g) : g.status !== "Scheduled" ? g.status : ""}</td>
                 </tr>
               ))}
             </tbody>

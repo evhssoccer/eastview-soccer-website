@@ -147,6 +147,16 @@ export async function getOpponents(): Promise<Map<string, Opponent>> {
 
 export type Result = "W" | "L" | "T";
 
+/** How a tied game was settled on penalty kicks. `score` is East View's first, or "" if only Won/Lost was entered. */
+export interface Shootout { won: boolean; score: string }
+
+/** Reads the "PKs" column: "3-2" (East View first), "Won" or "Lost". Anything else is ignored. */
+const parsePks = (v: string): Shootout | null => {
+  const m = v.match(/(\d+)\s*[-\u2013]\s*(\d+)/);
+  if (m) return +m[1] === +m[2] ? null : { won: +m[1] > +m[2], score: `${m[1]}-${m[2]}` };
+  return /^\s*w/i.test(v) ? { won: true, score: "" } : /^\s*l/i.test(v) ? { won: false, score: "" } : null;
+};
+
 export interface Game {
   id: string;
   team: Team;
@@ -163,6 +173,8 @@ export interface Game {
   evScore: number | null;
   oppScore: number | null;
   result: Result | null;
+  /** Set only when a tied game was decided on penalty kicks. */
+  pks: Shootout | null;
   ticketsLink: string;
   /** From the sheet's "Watch Link" column; not shown on the site yet (no livestreams for now). */
   watchLink: string;
@@ -189,8 +201,9 @@ export async function getGames(): Promise<Game[]> {
     const status = statusRaw.startsWith("post") ? "Postponed"
       : statusRaw.startsWith("cancel") ? "Canceled"
       : statusRaw.startsWith("final") || (ev !== null && opp !== null) ? "Final" : "Scheduled";
+    const pks = status === "Final" && ev !== null && ev === opp ? parsePks(r["PKs"] ?? "") : null;
     const result: Result | null = status === "Final" && ev !== null && opp !== null
-      ? ev > opp ? "W" : ev < opp ? "L" : "T" : null;
+      ? ev > opp ? "W" : ev < opp ? "L" : pks ? (pks.won ? "W" : "L") : "T" : null;
     const venueRaw = (r["Home/Away"] || "Home").toLowerCase();
     const venue = venueRaw.startsWith("a") ? "Away" : venueRaw.startsWith("n") ? "Neutral" : "Home";
     // Anything left blank on the game row falls back to the Opponents tab (away) or Settings (home).
@@ -207,7 +220,7 @@ export async function getGames(): Promise<Game[]> {
       venue,
       location: r["Location"] || host.stadium, address: r["Address"] || (r["Location"] ? "" : host.address),
       district: districtCell ? yes(districtCell) : !!o?.district, special: r["Special"] ?? "",
-      status, evScore: ev, oppScore: opp, result,
+      status, evScore: ev, oppScore: opp, result, pks,
       // Scrimmages don't sell tickets, so they never get a Tickets button.
       ticketsLink: /scrimmage/i.test(r["Special"] ?? "") ? "" : r["Tickets Link"] || host.tickets, watchLink: r["Watch Link"] ?? "",
       recapLink: r["Recap Link"] ?? "", opponentLogo: imageUrl(r["Opponent Logo"] || o?.logo || "") || localLogo(r["Opponent"]),
@@ -217,6 +230,10 @@ export async function getGames(): Promise<Game[]> {
   }
   return games.sort((a, b) => a.start.getTime() - b.start.getTime() || a.team.sort - b.team.sort);
 }
+
+/** "W 2-1", or "W 1-1 (3-2 PKs)" when penalty kicks decided it. */
+export const resultText = (g: Game) =>
+  `${g.result} ${g.evScore}-${g.oppScore}` + (g.pks ? ` (${g.pks.score ? g.pks.score + " " : ""}PKs)` : "");
 
 /** When a game stops counting as upcoming: 3 hours after kickoff, or midnight if the time is TBD (stored as noon). */
 export const gameExpires = (g: Game) => g.start.getTime() + (g.timeKnown ? 3 : 12) * 3600_000;

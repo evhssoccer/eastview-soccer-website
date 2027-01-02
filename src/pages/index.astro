@@ -69,7 +69,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
             <a class="res card" href={`/schedule/${g.team.slug}/#g-${g.id}`}>
               <span class="t">{g.team.name} &middot; {fmtMonthDay.format(g.start)}</span>
               <span class="o">{g.venue === "Away" ? "at" : "vs"} {g.opponent}</span>
-              <span class:list={["s", "slab", g.result === "W" ? "w" : g.result === "L" ? "l" : "tie"]}>{g.result} {g.evScore}-{g.oppScore}</span>
+              <span class:list={["s", "slab", g.result === "W" ? "w" : g.result === "L" ? "l" : "tie"]}>{g.result} {g.evScore}-{g.oppScore}{g.pks && <small> {g.pks.score && `${g.pks.score} `}PKs</small>}</span>
             </a>
           ))}
         </div>
@@ -140,6 +140,7 @@ const results = games.filter((g) => g.result).slice(-4).reverse();
   .res .t { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .res .o { font-weight: 800; color: var(--navy); margin: 4px 0 6px; }
   .res .s { font-size: 1.4rem; }
+  .res .s small { font-size: 0.9rem; }
   .res .w { color: var(--win); } .res .l { color: var(--loss); } .res .tie { color: var(--tie); }
 
   .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

@@ -1,5 +1,6 @@
 /** "Add to calendar" links and .ics feeds for games and events. */
 import type { ClubEvent, Game } from "./data";
+import { resultText } from "./data";
 import { icsStamp } from "./time";
 
 const SITE = "https://eastviewsoccer.com";
@@ -43,7 +44,7 @@ export function icsFeed(name: string, games: Game[], events: ClubEvent[] = []): 
   ];
   for (const g of games) {
     if (g.status === "Canceled") continue;
-    const title = gameTitle(g) + (g.result ? ` (${g.result} ${g.evScore}-${g.oppScore})` : "")
+    const title = gameTitle(g) + (g.result ? ` (${resultText(g)})` : "")
       + (g.status === "Postponed" ? " (POSTPONED)" : "");
     lines.push("BEGIN:VEVENT", `UID:${g.id}@eastviewsoccer.com`, `DTSTAMP:${stamp}`,
       g.timeKnown ? `DTSTART:${icsStamp(g.start)}` : `DTSTART;VALUE=DATE:${allDay(g.start)}`,
